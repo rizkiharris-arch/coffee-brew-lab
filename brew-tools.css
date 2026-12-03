@@ -1,34 +1,47 @@
 /* Brew Tools styles stay inside its screen; journal/editor styling is unchanged. */
 #tools-view { min-width: 0; overflow-wrap: anywhere; }
+/* Let the status text wrap when text is enlarged on narrow screens. */
+body[data-view="tools"] .header-note { min-width: 0; overflow-wrap: anywhere; }
+/* Keep keyboard focus clear of the fixed bottom navigation. */
+#tools-view :where(button, input, select, textarea, summary, a) {
+  scroll-margin-top: 24px;
+  scroll-margin-bottom: calc(var(--bottom-nav-space, 98px) + 16px);
+}
 #tools-view .bt-card, #tools-view .bt-bean-panel { min-width: 0; padding: 20px 14px; margin: 0 0 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+#tools-view .bt-card { padding-block: 16px; }
 #tools-view .bt-card > h2 { margin-bottom: 8px; }
 #tools-view .bt-help { margin: 10px 0 16px; color: var(--ink-soft); font-size: .8125rem; line-height: 1.7; }
-#tools-view .bt-mode { margin-bottom: 18px; }
+#tools-view .bt-card .bt-help { margin: 8px 0 12px; }
+#tools-view .bt-mode { margin-bottom: 12px; }
 #tools-view .bt-input-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+#tools-view .bt-card .bt-input-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 12px; }
 #tools-view .field, #tools-view .field input, #tools-view .field select { min-width: 0; max-width: 100%; }
 #tools-view .field label, #tools-view .field small { overflow-wrap: anywhere; }
 #tools-view .field select { padding-right: 28px; }
 #tools-view .field input[type="date"] { display: block; width: 100%; min-inline-size: 0; }
-#tools-view .bt-presets { min-width: 0; margin: 18px 0; padding: 0; border: 0; }
+#tools-view .bt-presets { min-width: 0; margin: 12px 0; padding: 0; border: 0; }
 #tools-view .bt-presets legend { margin-bottom: 8px; color: var(--ink-soft); font-size: .8125rem; }
 #tools-view .bt-preset-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 #tools-view .bt-preset { flex: 1 0 60px; min-width: 48px; min-height: 48px; padding: 10px 8px; border: 1px solid var(--line); border-radius: 10px; color: var(--coffee); background: var(--paper); font-size: .875rem; }
 #tools-view .bt-preset:hover { border-color: var(--caramel); }
-#tools-view .bt-actual-input { margin: 18px 0; }
-#tools-view .bt-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-#tools-view .bt-actions .button { flex: 1 1 170px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+#tools-view .bt-actual-input { margin: 12px 0; }
+#tools-view .bt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#tools-view .bt-actions .button { flex: 1 1 8rem; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 #tools-view .bt-use-actions { padding-top: 4px; }
-#tools-view .bt-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 24px; }
-#tools-view .bt-result-block { min-width: 0; padding: 16px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+#tools-view .bt-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 18px; }
+#tools-view .bt-result-block { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
 #tools-view .bt-result-block .eyebrow { font-size: .6875rem; }
 #tools-view .bt-actual-results { background: var(--surface-muted); }
-#tools-view .bt-result-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; }
+#tools-view .bt-result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, 45%)), 1fr)); gap: 12px; margin: 0; }
 #tools-view .bt-result-grid > div { min-width: 0; }
+#tools-view .bt-result-grid > [data-primary="true"], #tools-view .bt-actual-results .bt-result-grid > div:last-child { grid-column: 1 / -1; }
 #tools-view .bt-result-grid dt { color: var(--ink-soft); font-size: .8125rem; }
-#tools-view .bt-result-grid dd { margin: 4px 0 0; color: var(--coffee); font-family: var(--display-font); font-size: 1.65rem; font-weight: 400; line-height: 1.3; overflow-wrap: anywhere; }
+#tools-view .bt-result-grid dd { margin: 4px 0 0; color: var(--coffee); font-family: var(--display-font); font-size: 1.25rem; font-weight: 400; line-height: 1.3; overflow-wrap: anywhere; }
+#tools-view .bt-result-grid > [data-primary="true"] dd { font-size: 2rem; }
 #tools-view .bt-bean-panel { padding: 0; }
 #tools-view summary { min-height: 48px; cursor: pointer; overflow-wrap: anywhere; }
-#tools-view summary:focus-visible { outline: 3px solid var(--coffee); outline-offset: 2px; border-radius: 8px; }
+#tools-view summary:focus-visible { outline: 2px solid var(--coffee); outline-offset: 2px; border-radius: 8px; }
+#tools-view :is(button, input, select, textarea, summary, a):focus-visible { outline: 2px solid var(--coffee); outline-offset: 2px; }
 #tools-view .bt-bean-panel > summary { padding: 18px 14px; color: var(--coffee); font-weight: 600; }
 #tools-view .bt-bean-panel > summary span { display: block; margin: 5px 0 0 18px; color: var(--ink-soft); font-size: .8125rem; font-weight: 400; }
 #tools-view .bt-bean-content { min-width: 0; padding: 0 14px 20px; }
@@ -51,13 +64,9 @@
 #tools-view .bt-knowledge-content { min-width: 0; padding: 0 12px 14px; }
 #tools-view .bt-knowledge-content > a { display: inline-flex; align-items: center; min-height: 48px; max-width: 100%; font-size: .875rem; }
 #tools-view .notice { margin-top: 16px; }
-@media (min-width: 390px) {
-  #tools-view .bt-result-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 @media (min-width: 700px) {
   #tools-view .bt-card { padding: 28px; }
   #tools-view .bt-bean-panel > summary { padding: 22px 28px; }
   #tools-view .bt-bean-content { padding: 0 28px 28px; }
   #tools-view .bt-input-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-  #tools-view .bt-result-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

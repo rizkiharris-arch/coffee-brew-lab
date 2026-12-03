@@ -50,7 +50,7 @@
           <div class="bt-actions"><button type="submit" class="button button-primary">Hitung seduhan</button><button type="button" class="button button-secondary" id="tools-reset">Kembali ke awal</button></div>
         </form>
         <div id="tools-results" class="bt-results" aria-live="polite" aria-atomic="true">
-          <div class="bt-result-block"><p class="eyebrow">RENCANA SEDUHAN</p><dl class="bt-result-grid"><div><dt>Dosis kopi</dt><dd id="tools-target-coffee"></dd></div><div><dt>Air target</dt><dd id="tools-target-water"></dd></div><div><dt>Rasio target</dt><dd id="tools-target-ratio"></dd></div></dl></div>
+          <div class="bt-result-block"><p class="eyebrow">RENCANA SEDUHAN</p><dl id="tools-target-values" class="bt-result-grid"><div id="tools-target-coffee-cell"><dt>Dosis kopi</dt><dd id="tools-target-coffee"></dd></div><div id="tools-target-water-cell"><dt>Air target</dt><dd id="tools-target-water"></dd></div><div id="tools-target-ratio-cell"><dt>Rasio target</dt><dd id="tools-target-ratio"></dd></div></dl></div>
           <div id="tools-actual-results" class="bt-result-block bt-actual-results" hidden><p class="eyebrow">YANG BENAR-BENAR DIPAKAI</p><dl class="bt-result-grid"><div><dt>Air aktual</dt><dd id="tools-result-actual-water"></dd></div><div><dt>Rasio aktual</dt><dd id="tools-actual-ratio"></dd></div><div><dt>Selisih air dari target</dt><dd id="tools-water-deviation"></dd></div></dl></div>
         </div>
         <p id="tools-result-empty" class="bt-help" hidden>Lengkapi angka yang dipakai di mode ini untuk melihat hasilnya.</p>
@@ -127,6 +127,13 @@
       $('tools-results').hidden = !result; $('tools-result-empty').hidden = !!result;
       setUseAvailability();
       text('tools-bean-baseline', result ? 'Rasio baseline dari kalkulator: ' + formatRatio(result.ratioDenominator) + '. Usulan tidak mengganti angka ini.' : 'Isi kalkulator dulu kalau mau melihat usulan rasio. Konteks biji tetap bisa dijelajahi.');
+      const primaryId = { water: 'tools-target-water-cell', coffee: 'tools-target-coffee-cell', ratio: 'tools-target-ratio-cell' }[$('tools-mode').value];
+      const primary = primaryId && $(primaryId);
+      if (primary) {
+        for (const key of ['coffee', 'water', 'ratio']) $('tools-target-' + key + '-cell').setAttribute('data-primary', String($('tools-target-' + key + '-cell') === primary));
+        // Keep the reading order aligned with the result emphasized visually.
+        $('tools-target-values').prepend(primary);
+      }
       if (!result) return;
       text('tools-target-coffee', format(result.coffeeGrams) + ' g');
       text('tools-target-water', format(result.targetWaterMl) + ' ml');

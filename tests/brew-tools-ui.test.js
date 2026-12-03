@@ -22,8 +22,15 @@ function harness() {
     }
     append(...children) {
       for (const child of children) {
+        if (child.parentElement) child.parentElement.children = child.parentElement.children.filter(item => item !== child);
         if (this.tagName === 'SELECT' && child.tagName === 'OPTION' && !this.children.some(item => item.tagName === 'OPTION')) this.value = child.value;
         child.parentElement = this; this.children.push(child);
+      }
+    }
+    prepend(...children) {
+      for (const child of [...children].reverse()) {
+        if (child.parentElement) child.parentElement.children = child.parentElement.children.filter(item => item !== child);
+        child.parentElement = this; this.children.unshift(child);
       }
     }
     replaceChildren(...children) { this.children = []; this.append(...children); }
@@ -176,4 +183,27 @@ test('reset returns actual mounted controls and results to their defined default
   assert.equal(h.node('tools-actual-water').value, '');
   assert.equal(h.node('tools-target-water').textContent, '225 ml');
   assert.equal(h.node('tools-use-actual').disabled, true);
+});
+
+test('the selected calculation result leads the reading order without losing supporting or actual values', async () => {
+  const h = harness();
+  await h.input('tools-ratio', '17');
+  await h.input('tools-actual-water', '150');
+  const cells = ['coffee', 'water', 'ratio'].map(key => h.node('tools-target-' + key + '-cell'));
+  for (const [mode, primary] of [['water', 'water'], ['coffee', 'coffee'], ['ratio', 'ratio'], ['water', 'water']]) {
+    await h.mode(mode);
+    assert.equal(h.node('tools-target-values').children[0], h.node('tools-target-' + primary + '-cell'));
+    assert.equal(h.node('tools-target-values').children.length, 3, 'moving a result must not duplicate or remove it');
+    assert.equal(cells.filter(cell => cell.getAttribute('data-primary') === 'true').length, 1);
+    assert.equal(h.node('tools-target-' + primary + '-cell').getAttribute('data-primary'), 'true');
+    assert.equal(h.node('tools-target-coffee').textContent, '15 g');
+    assert.equal(h.node('tools-target-water').textContent, '255 ml');
+    assert.equal(h.node('tools-target-ratio').textContent, '1:17');
+    assert.equal(h.node('tools-result-actual-water').textContent, '150 ml');
+    assert.equal(h.node('tools-actual-ratio').textContent, '1:10');
+    assert.equal(h.node('tools-water-deviation').textContent, '-105 ml');
+  }
+  await h.node('tools-reset').dispatch('click');
+  assert.equal(h.node('tools-target-values').children[0], h.node('tools-target-water-cell'));
+  assert.equal(h.node('tools-target-water').textContent, '225 ml');
 });
