@@ -16,6 +16,11 @@ const scoreKeys = ['sweetness', 'acidity', 'bitterness', 'body', 'overall'];
 const versionKeys = ['id', 'number', 'name', 'date', 'category', 'tool', 'beans',
   'coffeeGrams', 'waterMl', 'temperatureC', 'grind', 'durationSeconds', 'process',
   'ingredients', 'tastingNotes', 'scores'];
+// Compare every legacy value against the immutable V1 core while allowing the
+// approved schema-2 envelope and optional metadata. No legacy field is omitted.
+const legacyProjection = data => ({ schemaVersion: 1, recipes: data.recipes.map(recipe => ({
+  id: recipe.id, versions: recipe.versions.map(version => Object.fromEntries(versionKeys.map(key => [key, version[key]])))
+})) });
 const fields = {
   name: 'V60 Ethiopia pagi', date: '2026-10-23', category: 'manual',
   tool: 'Hario V60', beans: 'Ethiopia Guji · Natural', coffeeGrams: 15.5,
@@ -34,30 +39,35 @@ const minimalBackup = {
   recipes: [{ id: 'r-min', versions: [{ id: 'v-min', number: 1, name: 'Cold brew', category: 'cold' }] }]
 };
 
-test('the storage key and normalized V1 wire shape remain unchanged', () => {
+test('the storage key and legacy values remain intact in the explicit schema-2 wire shape', () => {
   assert.equal(core.STORAGE_KEY, 'coffee-brew-lab:data:v1');
   const data = core.normalizeData(fullBackup);
   assert.deepEqual(Object.keys(data), ['schemaVersion', 'recipes']);
-  assert.equal(data.schemaVersion, 1);
+  assert.equal(data.schemaVersion, 2);
   assert.deepEqual(Object.keys(data.recipes[0]), ['id', 'versions']);
-  assert.deepEqual(Object.keys(data.recipes[0].versions[0]), versionKeys);
+  assert.deepEqual(Object.keys(data.recipes[0].versions[0]), [...versionKeys, 'beanMetadata']);
+  assert.equal(data.recipes[0].versions[0].beanMetadata, null);
   assert.deepEqual(Object.keys(data.recipes[0].versions[0].scores), scoreKeys);
   assert.deepEqual(core.CATEGORIES, { manual: 'Manual brew', cold: 'Cold brew', other: 'Lainnya' });
+  assert.deepEqual(legacyProjection(data), plain(v1.normalizeData(fullBackup)));
+  assert.deepEqual(core.normalizeData({ schemaVersion: 2, recipes: [] }), { schemaVersion: 2, recipes: [] });
 });
 
 for (const [label, fixture] of [['full', fullBackup], ['minimal', minimalBackup], ['empty', { schemaVersion: 1, recipes: [] }]]) {
-  test(`${label} V1 fixture imports unchanged and the V1.1 export is readable by V1.0`, () => {
+  test(`${label} V1 fixture preserves all legacy values; V1.2 exports format 2 that V1.0 rejects`, () => {
     const original = JSON.stringify(fixture);
     const current = core.parseBackup(original);
-    assert.deepEqual(current, plain(v1.parseBackup(original)));
+    assert.deepEqual(legacyProjection(current), plain(v1.parseBackup(original)));
+    for (const recipe of current.recipes) for (const version of recipe.versions) assert.equal(version.beanMetadata, null);
     const exported = core.serializeBackup(current, now);
-    assert.equal(exported, v1.serializeBackup(v1.parseBackup(original), now));
-    assert.deepEqual(plain(v1.parseBackup(exported)), current);
+    assert.throws(() => v1.parseBackup(exported), 'old applications must reject format 2 rather than strip metadata');
     assert.deepEqual(core.parseBackup(exported), current);
     const envelope = JSON.parse(exported);
     assert.deepEqual(Object.keys(envelope), ['app', 'schemaVersion', 'exportedAt', 'recipes']);
     assert.equal(envelope.app, 'Coffee Brew Lab');
+    assert.equal(envelope.schemaVersion, 2);
     assert.equal(envelope.exportedAt, now);
+    assert.deepEqual(legacyProjection(envelope), plain(v1.parseBackup(original)));
     assert.equal(JSON.stringify(fixture), original, 'normalization must not mutate the imported object');
   });
 }
@@ -67,12 +77,13 @@ test('missing optional fields stay empty strings or null, never invented scores'
   for (const key of ['date', 'tool', 'beans', 'grind', 'process', 'ingredients', 'tastingNotes']) assert.equal(version[key], '');
   for (const key of ['coffeeGrams', 'waterMl', 'temperatureC', 'durationSeconds']) assert.equal(version[key], null);
   assert.deepEqual(version.scores, Object.fromEntries(scoreKeys.map(key => [key, null])));
+  assert.equal(version.beanMetadata, null, 'legacy metadata is not inferred or filled with unknown');
 });
 
 test('creating a recipe creates distinct recipe/version IDs and leaves its input intact', () => {
   const empty = core.EMPTY();
   const result = core.createRecipe(empty, fields);
-  assert.deepEqual(empty, { schemaVersion: 1, recipes: [] });
+  assert.deepEqual(empty, { schemaVersion: 2, recipes: [] });
   const recipe = result.recipes[0];
   assert.equal(recipe.versions[0].number, 1);
   assert.ok(recipe.id && recipe.versions[0].id);
@@ -102,7 +113,7 @@ test('duplicating an older selected version uses that source and max(number) + 1
   const secondBefore = copy(second);
   const third = core.duplicateVersion(second, 'r-full', 'v1-full', { waterMl: 240 });
   const versions = third.recipes[0].versions;
-  assert.deepEqual(first.recipes[0].versions, [fullVersion]);
+  assert.deepEqual(legacyProjection(first).recipes[0].versions, [fullVersion]);
   assert.deepEqual(second, secondBefore);
   assert.deepEqual(versions.map(item => item.number), [1, 2, 3]);
   assert.equal(new Set(versions.map(item => item.id)).size, 3);
@@ -172,8 +183,15 @@ test('comparison retains all 19 attributes, null values and same-version behavio
     'temperatureC', 'ratio', 'grind', 'durationSeconds', 'process', 'ingredients',
     'tastingNotes', ...scoreKeys];
   const same = core.compareVersions(fullVersion, fullVersion);
-  assert.deepEqual(same.map(row => row.key), expected);
-  assert.equal(same.length, 19);
+  const legacyRows = rows => rows.filter(row => expected.includes(row.key));
+  assert.deepEqual(legacyRows(same).map(row => row.key), expected);
+  assert.equal(legacyRows(same).length, 19);
+  assert.equal(same.length, 28);
+  assert.deepEqual(same.filter(row => !expected.includes(row.key)).map(row => row.key), [
+    'beanMetadata.roastDate', 'beanMetadata.roastLevel', 'beanMetadata.species', 'beanMetadata.processingMethod',
+    'beanMetadata.packageOpeningDate', 'beanMetadata.storageMethod', 'beanMetadata.grinderIdentity',
+    'beanMetadata.grinderSetting', 'roastAgeDays'
+  ]);
   assert.ok(same.every(row => !row.different));
   const changed = {
     ...fullVersion, name: 'Cold brew baru', date: '2026-10-24', category: 'cold',
@@ -181,8 +199,8 @@ test('comparison retains all 19 attributes, null values and same-version behavio
     grind: 'Coarse', durationSeconds: 43200, process: 'Rendam', ingredients: '',
     tastingNotes: 'Cokelat', scores: { sweetness: 5, acidity: 2, bitterness: 3, body: 4, overall: 4 }
   };
-  assert.ok(core.compareVersions(fullVersion, changed).every(row => row.different));
-  assert.deepEqual(core.compareVersions(fullVersion, changed), plain(v1.compareVersions(fullVersion, changed)));
+  assert.ok(legacyRows(core.compareVersions(fullVersion, changed)).every(row => row.different));
+  assert.deepEqual(legacyRows(core.compareVersions(fullVersion, changed)), plain(v1.compareVersions(fullVersion, changed)));
   const minimal = core.normalizeData(minimalBackup).recipes[0].versions[0];
   assert.ok(core.compareVersions(minimal, minimal).every(row => !row.different));
   assert.equal(core.compareVersions(minimal, minimal).find(row => row.key === 'overall').left, 'Belum dinilai');
@@ -192,7 +210,7 @@ test('comparison retains all 19 attributes, null values and same-version behavio
 
 test('invalid JSON, schemas, categories, dates and duplicate identities are rejected', () => {
   assert.throws(() => core.parseBackup('{not json}'));
-  for (const value of [null, [], {}, { schemaVersion: 2, recipes: [] }, { schemaVersion: 1, recipes: {} }, { ...fullBackup, app: 'Other app' }]) {
+  for (const value of [null, [], {}, { schemaVersion: 3, recipes: [] }, { schemaVersion: 1, recipes: {} }, { ...fullBackup, app: 'Other app' }]) {
     assert.throws(() => core.normalizeData(value));
   }
   for (const change of [{ name: '' }, { category: 'espresso' }, { date: '2026-02-30' }, { date: '23/10/2026' }, { number: 0 }, { id: '' }, { scores: [] }]) {
@@ -209,6 +227,12 @@ test('invalid JSON, schemas, categories, dates and duplicate identities are reje
     assert.throws(() => core.normalizeData(data));
   }
   assert.throws(() => core.normalizeData({ schemaVersion: 1, recipes: [{ id: 'empty', versions: [] }] }));
+  assert.throws(() => core.normalizeData({ ...fullBackup, futureData: 'do not discard' }));
+  assert.throws(() => core.normalizeData({ schemaVersion: 2, recipes: [{ ...fullBackup.recipes[0], futureData: 'do not discard' }] }));
+  assert.throws(() => core.validateVersion({ ...fullVersion, futureData: 'do not discard' }));
+  assert.throws(() => core.validateVersion({ ...fullVersion, scores: { ...fields.scores, futureScore: 3 } }));
+  assert.throws(() => core.normalizeData({ ...fullBackup, recipes: [{ id: 'r-full', versions: [{ ...fullVersion, beanMetadata: null }] }] }),
+    'schema 1 cannot masquerade as a metadata-preserving format');
 });
 
 test('maximum text lengths and user-supplied markup survive JSON round-trip as text', () => {
@@ -218,7 +242,9 @@ test('maximum text lengths and user-supplied markup survive JSON round-trip as t
     tastingNotes: '<script>alert("test")</script>\n<&> “kopi”'
   };
   const data = { schemaVersion: 1, recipes: [{ id: 'long', versions: [version] }] };
-  assert.deepEqual(core.parseBackup(core.serializeBackup(data, now)).recipes[0].versions[0], version);
+  const restored = core.parseBackup(core.serializeBackup(data, now));
+  assert.deepEqual(legacyProjection(restored).recipes[0].versions[0], version);
+  assert.equal(restored.recipes[0].versions[0].beanMetadata, null);
   for (const [key, limit] of [['name', 120], ['beans', 200], ['tool', 200], ['grind', 200], ['process', 10000], ['ingredients', 10000], ['tastingNotes', 10000]]) {
     assert.throws(() => core.validateVersion({ ...fullVersion, [key]: 'x'.repeat(limit + 1) }));
   }

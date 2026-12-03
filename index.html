@@ -9,6 +9,12 @@
   <title>Coffee Brew Lab — Jurnal Seduhan</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23593B2C'/%3E%3Cellipse cx='20' cy='20' rx='8' ry='12' transform='rotate(30 20 20)' fill='%23F6F1E9'/%3E%3Cpath d='M24 10Q15 18 16 30' fill='none' stroke='%23593B2C' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./brew-tools.css">
+  <script src="./bean-intelligence.js" defer></script>
+  <script src="./brew-calculator.js" defer></script>
+  <script src="./knowledge-base.js" defer></script>
+  <script src="./storage-migration.js" defer></script>
+  <script src="./brew-tools-ui.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body data-view="home">
@@ -25,12 +31,14 @@
     <nav class="main-nav" aria-label="Menu utama">
       <button type="button" class="nav-button is-active" data-nav="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/></svg><span>Jurnal</span></button>
       <button type="button" class="nav-button" data-nav="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="10"/></svg><span>Resep baru</span></button>
+      <button type="button" class="nav-button" data-nav="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2m4 0h2m-8 4h2m4 0h2m-8 4h2m4 0h2"/></svg><span>Brew Tools</span></button>
       <button type="button" class="nav-button" data-nav="backup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg><span>Cadangan</span></button>
     </nav>
 
     <main id="main-content" tabindex="-1">
       <div id="global-message" class="notice" role="status" aria-live="polite" hidden></div>
       <div id="storage-warning" class="notice" data-tone="error" role="alert" hidden></div>
+      <aside id="migration-warning" class="notice migration-notice" data-tone="info" aria-labelledby="migration-title" hidden><h2 id="migration-title">Catatan lama aman. Siapkan format V1.2 dulu.</h2><p>Resep bisa dibaca sekarang. Sebelum menyimpan atau restore, tutup tab aplikasi versi lama, lalu aktifkan format 2. Aplikasi menyimpan salinan raw data lama untuk pemulihan; ruang browser tambahan diperlukan. Backup baru hanya bisa dibuka di V1.2 atau versi yang mendukung format 2.</p><div class="migration-actions"><button type="button" id="download-legacy" class="button button-secondary">Unduh data lama</button><button type="button" id="activate-v2" class="button button-primary">Aktifkan format V1.2</button></div></aside>
 
       <section id="home-view" class="view" aria-labelledby="home-title">
         <div class="page-heading home-heading">
@@ -96,6 +104,21 @@
               <div class="field field-wide"><label for="ingredients">Bahan tambahan</label><textarea id="ingredients" name="ingredients" rows="2" maxlength="10000" placeholder="Misalnya: susu 100 ml, es 80 g (tidak dihitung dalam rasio)"></textarea></div>
             </div>
           </section>
+          <details class="form-section bean-fields">
+            <summary>Biji, grinder &amp; penyimpanan <span>Opsional</span></summary>
+            <p>Isi yang diketahui aja. Ukuran giling di atas tetap terpisah dari identitas dan setelan grinder.</p>
+            <div class="form-grid">
+              <div class="field"><label for="bean-roast-date">Tanggal roasting</label><input id="bean-roast-date" type="date" aria-describedby="editor-roast-age"></div>
+              <div class="field"><label for="bean-roast-level">Roast level</label><select id="bean-roast-level"><option value="">Belum dicatat</option value="light">Light</option><option value="light-medium">Light-medium</option><option value="medium">Medium</option><option value="medium-dark">Medium-dark</option><option value="dark">Dark</option><option value="unknown">Nggak diketahui</option></select></div>
+              <div class="field"><label for="bean-species">Spesies kopi</label><select id="bean-species"><option value="">Belum dicatat</option><option value="arabica">Arabica</option><option value="robusta">Robusta</option><option value="liberica">Liberica</option><option value="blend">Blend</option><option value="other">Lainnya</option><option value="unknown">Nggak diketahui</option></select></div>
+              <div class="field"><label for="bean-processing">Proses pascapanen</label><input id="bean-processing" type="text" maxlength="200" placeholder="Natural, washed…"></div>
+              <div class="field"><label for="bean-open-date">Tanggal kemasan dibuka</label><input id="bean-open-date" type="date"></div>
+              <div class="field"><label for="bean-storage">Cara penyimpanan</label><input id="bean-storage" type="text" maxlength="200" placeholder="Kemasan asli, tempat sejuk…"></div>
+              <div class="field"><label for="bean-grinder">Grinder</label><input id="bean-grinder" type="text" maxlength="200" placeholder="Merek / model grinder"></div>
+              <div class="field"><label for="bean-grinder-setting">Setelan grinder</label><input id="bean-grinder-setting" type="text" maxlength="200" placeholder="Misalnya 20 klik dari titik nol"></div>
+              <p class="score-hint field-wide" id="editor-roast-age" aria-live="polite">Isi tanggal roasting dan tanggal seduh untuk melihat umur biji saat diseduh.</p>
+            </div>
+          </details>
           <section class="form-section" aria-labelledby="tasting-heading"><div class="section-title"><span class="section-number">03</span><div><h2 id="tasting-heading">Apa yang gw rasakan?</h2><p>Tulis aja rasa yang muncul. Nggak harus pakai istilah khusus.</p></div></div>
             <div class="field"><label for="tasting-notes">Tasting notes</label><textarea id="tasting-notes" name="tastingNotes" rows="4" maxlength="10000" placeholder="Aroma bunga, manis seperti madu, akhir rasa sedikit kering…"></textarea></div>
             <div class="tasting-intro"><h3>Rasanya kayak apa?</h3><p>Boleh dikosongkan. 1 = rendah, 5 = tinggi.</p></div>
@@ -187,13 +210,15 @@
         <p id="comparison-empty" class="notice" role="status" hidden>Nggak ada perbedaan untuk ditampilkan.</p>
       </section>
 
+      <section id="tools-view" class="view" aria-labelledby="tools-title" hidden></section>
+
       <section id="backup-view" class="view" aria-labelledby="backup-title" hidden>
         <div class="page-heading"><div><p class="eyebrow">BIAR CATATAN NGGAK HILANG</p><h1 id="backup-title">Simpan jejak<br>ngulik kopi gw.</h1><p class="lede">Bikin salinan jurnal, biar hasil ngulik nggak hilang.</p></div></div>
         <div class="backup-grid">
-          <section class="backup-card" aria-labelledby="export-title"><div class="backup-icon" aria-hidden="true">↧</div><h2 id="export-title">Simpan salinan jurnal</h2><p>Semua resep, versi, dan skor tasting masuk ke satu file JSON. Simpan file ini sebagai cadangan.</p><p id="backup-count" class="chip"></p><button type="button" id="export-button" class="button button-primary">Unduh cadangan JSON</button><p id="last-backup" class="last-backup"></p><button type="button" id="export-raw-button" class="button button-secondary" hidden>Unduh data yang tidak terbaca</button></section>
+          <section class="backup-card" aria-labelledby="export-title"><div class="backup-icon" aria-hidden="true">↧</div><h2 id="export-title">Simpan salinan jurnal</h2><p>Semua resep, versi, dan skor tasting masuk ke satu file JSON. Simpan file ini sebagai cadangan.</p><p id="backup-count" class="chip"></p><button type="button" id="export-button" class="button button-primary">Unduh cadangan JSON</button><p id="last-backup" class="last-backup"></p><button type="button" id="export-raw-button" class="button button-secondary">Unduh raw data untuk pemulihan</button></section>
           <section class="backup-card" aria-labelledby="import-title"><div class="backup-icon" aria-hidden="true">↥</div><h2 id="import-title">Pulihkan dari file</h2><p>Pilih file cadangan dari HP. Setelah dikonfirmasi, seluruh catatan saat ini akan diganti dengan isi file itu.</p><div class="field file-input"><label for="import-file">Pilih file cadangan (.json)</label><input id="import-file" type="file" accept=".json,application/json"></div><div id="import-summary" class="import-summary" role="status" aria-live="polite" hidden></div><button type="button" id="restore-button" class="button button-secondary" disabled>Pulihkan cadangan</button></section>
         </div>
-        <aside class="privacy-note"><h2>Catatan ini cuma ada di browser ini.</h2><p>Catatan bisa hilang kalau data situs dihapus atau memakai mode samaran. Di browser atau alamat situs lain, catatan ini nggak ikut pindah. Pakai Chrome biasa dan simpan file cadangan di tempat lain.</p><p>Unduh cadangan setelah ngulik resep penting atau sebelum update aplikasi. Isinya catatan pribadi, jadi simpan terpisah dari file aplikasi yang dibagikan.</p></aside>
+        <aside class="privacy-note"><h2>Catatan ini cuma ada di browser ini.</h2><p>Cadangan V1.2 memakai format 2 dan menyertakan metadata biji. V1.0/V1.1 menolak file ini. Backup format 1 tetap bisa dipulihkan di sini, tetapi belum membawa metadata tambahan. Tidak ada ekspor otomatis ke format lama.</p><p>Catatan bisa hilang kalau data situs dihapus atau memakai mode samaran. Di browser atau alamat situs lain, catatan ini nggak ikut pindah. Pakai Chrome biasa dan simpan file cadangan di tempat lain.</p><p>Unduh cadangan setelah ngulik resep penting atau sebelum update aplikasi. Isinya catatan pribadi, jadi simpan terpisah dari file aplikasi yang dibagikan.</p><p>Setiap salinan sebelum migrasi tetap disimpan sebagai JSON asli. Unduh salinan yang diperlukan tanpa menimpa yang lain.</p><div id="recovery-list" role="group" aria-label="Salinan sebelum migrasi"></div></aside>
       </section>
     </main>
     <footer class="site-footer"><span>Coffee Brew Lab<span class="brand-dot">.</span></span><span>Tempat gw ngulik kopi.</span></footer>

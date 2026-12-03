@@ -1,0 +1,36 @@
+{
+  "app": "Coffee Brew Lab",
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-03T00:00:00.000Z",
+  "recipes": [
+    {
+      "id": "synthetic-r-v60",
+      "versions": [
+        {
+          "id": "synthetic-v-v60-1",
+          "number": 1,
+          "name": "[SINTETIS] V60 Arabica medium",
+          "date": "2026-12-03",
+          "category": "manual",
+          "tool": "Hario V60",
+          "beans": "Biji Demo Arabica",
+          "coffeeGrams": 15,
+          "waterMl": 225,
+          "temperatureC": 92,
+          "grind": "Medium",
+          "durationSeconds": 150,
+          "process": "DATA UJI SINTETIS. Blooming 30 detik, lalu tuang bertahap.",
+          "ingredients": "",
+          "tastingNotes": "DATA UJI: manis ringan, sedikit acidity.",
+          "scores": {
+            "sweetness": 4,
+            "acidity": 3,
+            "bitterness": 2,
+            "body": 3,
+            "overall": 4
+          }
+        }
+      ]
+    }
+  ]
+}
